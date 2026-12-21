@@ -138,7 +138,7 @@ namespace BetterTrade
                 if (cfg == null) return false;
                 var sb = new Il2CppSystem.Text.StringBuilder();
                 bool first = true;
-                Reducer_Web_TradeUI.AppendShelfJson(sb, ref first, configId, cfg, count, 0, false);
+                Reducer_Web_TradeUI.AppendShelfJson(sb, ref first, configId, cfg, count, 0, false, isNew: false);
                 string json = sb.ToString();
                 if (string.IsNullOrEmpty(json) || json[0] != '{') return false;
                 data.Objects.Add(new KeyValuePair<int, string>(configId, json));

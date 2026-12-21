@@ -15,6 +15,9 @@ namespace BetterTrade
             public int Amount;
         }
 
+        // Config_Item.Category of food.
+        private const int FoodCategory = 1;
+
         private static readonly SupplyResult Nothing = new SupplyResult { Kind = SupplyKind.None, Amount = 0 };
 
         // What a stack adds to the supply of a neighbor: the result of ConvertItem, whose SupplyDim gives the kind
@@ -50,9 +53,10 @@ namespace BetterTrade
 
         // The satiety of a stack in the donation (Reducer_Web_TradeUI.DonateSatietyOf): the raw uses (the uses left,
         // else the max uses, else the config uses), times the satiety of one use (the item's own, else the config's),
-        // times the count.
-        public static float DonateSatiety(int useTimes, int maxUseTimes, int cfgUses, float? instanceSatiety, float cfgSatiety, int count)
+        // times the count; 0 for an item that is no food (category 1).
+        public static float DonateSatiety(int category, int useTimes, int maxUseTimes, int cfgUses, float? instanceSatiety, float cfgSatiety, int count)
         {
+            if (category != FoodCategory) return 0f;
             int uses = useTimes >= 1 ? useTimes : maxUseTimes >= 1 ? maxUseTimes : cfgUses >= 1 ? cfgUses : 1;
             float satiety = instanceSatiety ?? cfgSatiety;
             return (float)uses * satiety * (float)count;

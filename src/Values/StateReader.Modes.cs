@@ -41,7 +41,7 @@ namespace BetterTrade
             {
                 var cfg = config.Get_Config_Item(item.ItemConfigId);
                 if (cfg == null) continue;
-                float uses = TradeMath.EffectiveUses(item.UseTimes, item.MaxUseTimes, cfg.UseTimes);
+                float uses = TradeMath.EffectiveUses(item.UseTimes, item.MaxUseTimes, cfg.UseTimes, GameCore.HotUpdate.StrangerTrade.TradeValueUses.ConfigUses(cfg));
                 int value = GameCore.HotUpdate.StrangerTrade.SupplyLevelRules.ConvertItem(item.ItemConfigId, item.ItemCount, uses, out var dim);
                 var r = camp
                     ? TradeMath.CampGain(cfg.Category, cfg.BurnValue, (int)dim, value, item.ItemCount)
@@ -75,7 +75,7 @@ namespace BetterTrade
                 if (cfg == null) continue;
                 var vd = item.InstanceVD;
                 float? own = vd != null && vd.Length > 0 ? vd[0] : (float?)null;
-                float satiety = TradeMath.DonateSatiety(item.UseTimes, item.MaxUseTimes, cfg.UseTimes, own, cfg.ValueDisplay1, item.ItemCount);
+                float satiety = TradeMath.DonateSatiety(cfg.Category, item.UseTimes, item.MaxUseTimes, cfg.UseTimes, own, cfg.ValueDisplay1, item.ItemCount);
                 data.Items.Add(NumberCell(item, TradeMath.Shown(satiety)));
                 log?.Add($"{item.LogicId}:{satiety:0.##}(game={Reducer_Web_TradeUI.DonateSatietyOf(item, cfg):0.##})");
             }

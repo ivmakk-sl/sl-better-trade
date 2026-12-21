@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-22
+
+### Removed
+
+- Support for game versions before 1.2.24613: the mod follows the trade values of the Survival Log 1.2 update.
+
+### Fixed
+
+- The Deliver Request window works again on Survival Log 1.2.24613: the request demands of its rows show again.
+- The trade values follow the Survival Log 1.2 update:
+  - Crossbow Bolts, Nails, and Bullets count the uses left once, as the game counts them.
+  - The sell rate of an item counts at each trader.
+  - A cocktail gets the appraisal bonus of a plan card.
+  - The deal discount follows the difficulty.
+- In a donation, only food counts as satiety, as the game counts it.
+
 ## [1.0.3] - 2026-11-12
 
 ### Removed
