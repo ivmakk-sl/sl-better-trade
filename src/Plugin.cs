@@ -8,7 +8,7 @@ using HarmonyLib;
 
 namespace BetterTrade
 {
-    [BepInPlugin(PluginGuid, "Better Trade", "1.0.3")]
+    [BepInPlugin(PluginGuid, "Better Trade", "1.0.4")]
     [BepInProcess("SurvivalLog.exe")]
     public sealed class Plugin : BasePlugin
     {

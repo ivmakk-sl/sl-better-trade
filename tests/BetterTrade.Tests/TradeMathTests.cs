@@ -14,10 +14,9 @@ namespace BetterTrade.Tests
         {
             HalfValueCategory = Food,
             HalfRate = 0.5f,
-            IsTradeRunPoint = true,
         };
 
-        private static TradeMath.GiveLine Line(int category, int tradeValue, int count = 1, int useTimes = 0, int maxUseTimes = 0, int cfgUses = 1, float sellRate = 0f) =>
+        private static TradeMath.GiveLine Line(int category, int tradeValue, int count = 1, int useTimes = 0, int maxUseTimes = 0, int cfgUses = 1, float sellRate = 0f, int? valueUses = null, float bonus = 0f) =>
             new TradeMath.GiveLine
             {
                 Category = category,
@@ -26,7 +25,9 @@ namespace BetterTrade.Tests
                 UseTimes = useTimes,
                 MaxUseTimes = maxUseTimes,
                 CfgUses = cfgUses,
+                ValueUses = valueUses ?? cfgUses,
                 CfgSellRate = sellRate,
+                Bonus = bonus,
             };
 
         [Fact]
@@ -122,9 +123,10 @@ namespace BetterTrade.Tests
         }
 
         [Fact]
-        public void The_sell_rate_counts_only_on_a_Trade_Run_point_and_only_inside_0_and_1()
+        // Since game 1.2.24311 Reducer_Web_TradeUI.BuildGiveLine takes ItemSellRate.Of at each trader.
+        public void The_sell_rate_counts_at_each_trader_and_only_inside_0_and_1()
         {
-            Assert.Equal(100f, TradeMath.GiveValue(Line(Material, 100, sellRate: 0.6f), WantsMedicine()).Value, 3);
+            Assert.Equal(60f, TradeMath.GiveValue(Line(Material, 100, sellRate: 0.6f), WantsMedicine()).Value, 3);
             Assert.Equal(100f, TradeMath.GiveValue(Line(Material, 100, sellRate: 1f), Camp()).Value, 3);
             Assert.Equal(100f, TradeMath.GiveValue(Line(Material, 100, sellRate: 0f), Camp()).Value, 3);
         }
@@ -148,15 +150,37 @@ namespace BetterTrade.Tests
         [Fact]
         public void An_item_with_no_use_count_counts_as_one_use()
         {
-            Assert.Equal(1f, TradeMath.EffectiveUses(0, 0, 10));
-            Assert.Equal(1f, TradeMath.EffectiveUses(0, 0, 0));
+            Assert.Equal(1f, TradeMath.EffectiveUses(0, 0, 10, 10));
+            Assert.Equal(1f, TradeMath.EffectiveUses(0, 0, 0, 1));
         }
 
         [Fact]
         public void The_config_uses_stand_for_the_max_uses_when_the_item_has_none()
         {
-            Assert.Equal(6f, TradeMath.EffectiveUses(6, 0, 10));
-            Assert.Equal(4f, TradeMath.EffectiveUses(2, 5, 10));
+            Assert.Equal(6f, TradeMath.EffectiveUses(6, 0, 10, 10));
+            Assert.Equal(4f, TradeMath.EffectiveUses(2, 5, 10, 10));
+        }
+
+        // TradeValueUses.ConfigUses is 1 for an item of one portion value (Crossbow Bolt 26131: UseTimes 20), so its uses
+        // count the part of the uses left once (TradeValueUses.Effective).
+        [Fact]
+        public void An_item_of_one_portion_value_counts_the_part_of_its_uses_left_once()
+        {
+            Assert.Equal(0.75f, TradeMath.EffectiveUses(15, 0, 20, 1), 3);
+            Assert.Equal(0.5f, TradeMath.EffectiveUses(5, 10, 20, 1), 3);
+            Assert.Equal(1f, TradeMath.EffectiveUses(0, 0, 20, 1));
+            Assert.Equal(30f * 2 * 0.75f, TradeMath.GiveValue(Line(Material, 2, count: 30, useTimes: 15, cfgUses: 20, valueUses: 1), new TradeMath.Trader()).Value, 3);
+        }
+
+        // TradeBalanceCalculator.LineGivenValue adds the line bonus of a cocktail (TradeCardBonus.GetLineBonus) to the
+        // demand factor and the appraisal boost.
+        [Fact]
+        public void A_line_bonus_adds_to_the_multiplier()
+        {
+            var r = TradeMath.GiveValue(Line(Food, 50, bonus: 0.3f), new TradeMath.Trader());
+            Assert.Equal(65f, r.Value, 3);
+            Assert.Equal(1.3f, r.Multiplier, 3);
+            Assert.Equal(56f * (1.6f + 0.3f), TradeMath.GiveValue(Line(Medicine, 56, bonus: 0.3f), WantsMedicine()).Value, 3);
         }
 
         [Fact]
@@ -209,6 +233,16 @@ namespace BetterTrade.Tests
             Assert.Equal(60f, TradeMath.Totals(new float[0], new[] { 200 }, 90f, NoTalent).Discount);
             Assert.Equal(30f, TradeMath.Totals(new float[0], new[] { 30 }, 50f, NoTalent).Discount);
             Assert.Equal(0f, TradeMath.Totals(new float[0], new[] { 30 }, -50f, NoTalent).Discount);
+        }
+
+        // Reducer_Web_TradeUI.ResolveDealLineDiscount: a discount above 0 times DifficultyExtraParams.TradeDealDiscountMul
+        // (at a Trade Run point), then the clamp to the max discount.
+        [Fact]
+        public void The_difficulty_factor_scales_the_discount_before_the_clamp()
+        {
+            Assert.Equal(10f, TradeMath.Totals(new float[0], new[] { 200 }, 20f, NoTalent, dealDiscountMul: 0.5f).Discount, 3);
+            Assert.Equal(60f, TradeMath.Totals(new float[0], new[] { 200 }, 40f, NoTalent, dealDiscountMul: 2f).Discount, 3);
+            Assert.Equal(0f, TradeMath.Totals(new float[0], new[] { 200 }, -20f, NoTalent, dealDiscountMul: -1f).Discount, 3);
         }
 
         [Fact]

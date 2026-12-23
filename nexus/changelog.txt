@@ -1,3 +1,10 @@
+v1.0.4 - 2026-12-23
+Removed: Support for game versions before 1.2.24613.
+Fixed: The Aid Delivery window works again on Survival Log 1.2.24613: the request demands of its rows show again.
+Fixed: The trade values follow the Survival Log 1.2 update: Crossbow Bolts, Nails, and Bullets count the uses left once, the sell rate of an item counts at each trader, a cocktail gets the appraisal bonus of a plan card, and the deal discount follows the difficulty.
+Fixed: In a donation, only food counts as satiety, as the game counts it.
+Fixed: The round avatars of the trade window and the Aid Delivery window show one letter. Since the Survival Log 1.2 update the game's words ran out of the circle.
+
 v1.0.3 - 2026-11-12
 Removed: Support for game versions before 1.1.21271.
 Fixed: The tooltip of an offered row in the trade window shows the lines of the mod again (the item facts and the trade value). Game 1.1.21271 moved that tooltip next to the row.

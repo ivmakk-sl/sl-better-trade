@@ -58,26 +58,33 @@ namespace BetterTrade.Tests
         [Fact]
         public void Two_Instant_Rice_in_the_donation_add_satiety_80()
         {
-            Assert.Equal(80f, TradeMath.DonateSatiety(useTimes: 0, maxUseTimes: 0, cfgUses: 1, instanceSatiety: null, cfgSatiety: 40f, count: 2));
+            Assert.Equal(80f, TradeMath.DonateSatiety(category: 1, useTimes: 0, maxUseTimes: 0, cfgUses: 1, instanceSatiety: null, cfgSatiety: 40f, count: 2));
         }
 
         [Fact]
         public void A_part_used_donation_item_counts_its_uses_left_and_its_own_satiety()
         {
-            Assert.Equal(37.5f, TradeMath.DonateSatiety(useTimes: 3, maxUseTimes: 10, cfgUses: 10, instanceSatiety: 12.5f, cfgSatiety: 10f, count: 1));
+            Assert.Equal(37.5f, TradeMath.DonateSatiety(category: 1, useTimes: 3, maxUseTimes: 10, cfgUses: 10, instanceSatiety: 12.5f, cfgSatiety: 10f, count: 1));
         }
 
         [Fact]
         public void A_donation_item_with_no_use_left_counts_its_max_uses_then_its_config_uses()
         {
-            Assert.Equal(40f, TradeMath.DonateSatiety(useTimes: 0, maxUseTimes: 4, cfgUses: 2, instanceSatiety: null, cfgSatiety: 10f, count: 1));
-            Assert.Equal(20f, TradeMath.DonateSatiety(useTimes: 0, maxUseTimes: 0, cfgUses: 2, instanceSatiety: null, cfgSatiety: 10f, count: 1));
+            Assert.Equal(40f, TradeMath.DonateSatiety(category: 1, useTimes: 0, maxUseTimes: 4, cfgUses: 2, instanceSatiety: null, cfgSatiety: 10f, count: 1));
+            Assert.Equal(20f, TradeMath.DonateSatiety(category: 1, useTimes: 0, maxUseTimes: 0, cfgUses: 2, instanceSatiety: null, cfgSatiety: 10f, count: 1));
         }
 
         [Fact]
         public void Wire_in_the_donation_adds_nothing()
         {
-            Assert.Equal(0f, TradeMath.DonateSatiety(useTimes: 0, maxUseTimes: 0, cfgUses: 1, instanceSatiety: null, cfgSatiety: 0f, count: 2));
+            Assert.Equal(0f, TradeMath.DonateSatiety(category: 1, useTimes: 0, maxUseTimes: 0, cfgUses: 1, instanceSatiety: null, cfgSatiety: 0f, count: 2));
+        }
+
+        // Since game 1.2.24311 Reducer_Web_TradeUI.DonateSatietyOf counts only food (category 1).
+        [Fact]
+        public void An_item_that_is_no_food_gives_no_satiety()
+        {
+            Assert.Equal(0f, TradeMath.DonateSatiety(category: 10, useTimes: 0, maxUseTimes: 0, cfgUses: 1, instanceSatiety: 5f, cfgSatiety: 40f, count: 2));
         }
 
         [Fact]

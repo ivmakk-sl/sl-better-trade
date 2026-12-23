@@ -20,8 +20,6 @@ namespace BetterTrade
             public int HalfValueCategory;
             public int AidDemandCategory;
             public float HalfRate = 1f;
-            // NpcId < 1 and ShelfShopId > 0, in a trade (no mode flag).
-            public bool IsTradeRunPoint;
         }
 
         // One stack of the character that is in the trade.
@@ -34,15 +32,20 @@ namespace BetterTrade
             public int MaxUseTimes;
             // Config_Item.UseTimes, as the config has it.
             public int CfgUses;
+            // The uses that one unit is worth (TradeValueUses.ConfigUses): CfgUses, or 1 for an item of one portion value.
+            public int ValueUses;
             // Config_Item.TradeSellRate.
             public float CfgSellRate;
+            // The line bonus of the game (TradeCardBonus.GetLineBonus: the cocktail appraisal of a plan card).
+            public float Bonus;
         }
 
         public struct GiveResult
         {
             public float Value;
             public Factor Class;
-            // The parts of the value: the uses counted, the demand factor plus the appraisal boost, and the rates.
+            // The parts of the value: the uses counted, the demand factor plus the appraisal boost and the line bonus,
+            // and the rates.
             public float Uses;
             public bool Wanted;
             public float Multiplier;
@@ -50,40 +53,40 @@ namespace BetterTrade
             public float SellRate;
         }
 
-        // The uses that a give line counts (Reducer_Web_TradeUI.EffectiveUses): the part of the uses left, times the
-        // config uses; 1 for an item with no use count.
-        public static float EffectiveUses(int useTimes, int maxUseTimes, int cfgUses)
+        // The uses that a give line counts (TradeValueUses.Effective): the part of the uses left (of the max uses, else
+        // of the config uses), times the uses that one unit is worth; 1 for an item with no use count.
+        public static float EffectiveUses(int useTimes, int maxUseTimes, int cfgUses, int valueUses)
         {
-            int uses = cfgUses < 1 ? 1 : cfgUses;
             if (useTimes < 1) return 1f;
-            int max = maxUseTimes > 0 ? maxUseTimes : uses;
-            return (float)useTimes / max * uses;
+            int max = maxUseTimes > 0 ? maxUseTimes : cfgUses < 1 ? 1 : cfgUses;
+            return (float)useTimes / max * valueUses;
         }
 
-        // The value of one give line, as TradeBalanceCalculator.Evaluate adds it to the offer:
-        // count x trade value x uses x (demand factor + appraisal boost) x half rate x sell rate.
+        // The value of one give line, as TradeBalanceCalculator.LineGivenValue adds it to the offer:
+        // count x trade value x uses x (demand factor + appraisal boost + line bonus) x half rate x sell rate.
         public static GiveResult GiveValue(GiveLine line, Trader trader)
         {
-            float uses = EffectiveUses(line.UseTimes, line.MaxUseTimes, line.CfgUses);
+            float uses = EffectiveUses(line.UseTimes, line.MaxUseTimes, line.CfgUses, line.ValueUses);
             bool wanted = IsWanted(line.Category, trader);
             float demand = wanted ? 1f + ClampedBoost(trader) : 1f;
             float appraisal = trader.AppraisalBoost < 0f ? 0f : trader.AppraisalBoost;
             bool aid = trader.AidDemandCategory > 0 && line.Category == trader.AidDemandCategory;
             bool half = !aid && trader.HalfValueCategory > 0 && line.Category == trader.HalfValueCategory;
             float halfRate = half ? trader.HalfRate : 1f;
-            // Reducer_Web_TradeUI.ResolveSellRate: only for an item with a trade value.
-            float sellRate = trader.IsTradeRunPoint && line.TradeValue > 0 && line.CfgSellRate > 0f && line.CfgSellRate < 1f ? line.CfgSellRate : 1f;
+            // ItemSellRate.Of in Reducer_Web_TradeUI.BuildGiveLine: only for an item with a trade value.
+            float sellRate = line.TradeValue > 0 && line.CfgSellRate > 0f && line.CfgSellRate < 1f ? line.CfgSellRate : 1f;
             // The game's ValueScale of the line; 0 or less counts as 1.
             float scale = sellRate * halfRate;
             if (scale <= 0f) scale = 1f;
-            float value = (float)(line.Count * line.TradeValue) * uses * (demand + appraisal) * scale;
+            float bonus = line.Bonus > 0f ? line.Bonus : 0f;
+            float value = (float)(line.Count * line.TradeValue) * uses * (demand + appraisal + bonus) * scale;
             return new GiveResult
             {
                 Value = value,
                 Class = wanted ? Factor.Wanted : scale < 1f ? Factor.Low : Factor.Full,
                 Uses = uses,
                 Wanted = wanted,
-                Multiplier = demand + appraisal,
+                Multiplier = demand + appraisal + bonus,
                 HalfRate = halfRate,
                 SellRate = sellRate,
             };
@@ -91,10 +94,10 @@ namespace BetterTrade
 
         // The value of one offered unit, as the goods count it: the take value of the game
         // (Reducer_Web_TradeUI.ResolveTakeTradeValue, which holds the medicine rate at a camp point and the value of a
-        // camp in Home Mode) times the config uses.
-        public static int TakeUnitValue(int takeValue, int cfgUses)
+        // camp in Home Mode) times the uses that one unit is worth (TradeValueUses.ConfigUses).
+        public static int TakeUnitValue(int takeValue, int valueUses)
         {
-            return takeValue * (cfgUses < 1 ? 1 : cfgUses);
+            return takeValue * (valueUses < 1 ? 1 : valueUses);
         }
 
         // The settings of Config_GlobalSetting (Params2) that the trade reads, with the game's fallbacks for a
@@ -140,7 +143,8 @@ namespace BetterTrade
 
         // The totals of TradeBalanceCalculator.Evaluate. giveValues are the GiveValue of each give line, takeLines the
         // value of each take line (count x TakeUnitValue). dealLineBonus is State_Web_TradeUI.DealLineBonus.
-        public static TotalsResult Totals(IEnumerable<float> giveValues, IEnumerable<int> takeLines, float dealLineBonus, Settings settings)
+        // dealDiscountMul is DifficultyExtraParams.TradeDealDiscountMul at a Trade Run point, else 1.
+        public static TotalsResult Totals(IEnumerable<float> giveValues, IEnumerable<int> takeLines, float dealLineBonus, Settings settings, float dealDiscountMul = 1f)
         {
             float offer = 0f;
             foreach (float v in giveValues) offer += v;
@@ -148,6 +152,7 @@ namespace BetterTrade
             foreach (int v in takeLines) goods += v;
             // Reducer_Web_TradeUI.ResolveDealLineDiscount, then the clamp of Evaluate to the goods.
             float discount = settings.DealLineDiscount + dealLineBonus;
+            if (discount > 0f) discount *= dealDiscountMul;
             if (discount > settings.DealLineMaxDiscount) discount = settings.DealLineMaxDiscount;
             if (discount < 0f) discount = 0f;
             if (discount > goods) discount = goods;

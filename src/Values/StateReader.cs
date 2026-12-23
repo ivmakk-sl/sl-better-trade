@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using GameCore.HotUpdate;
 using GameCore.HotUpdate.ReduxUI;
+using GameCore.HotUpdate.StrangerTrade;
 
 namespace BetterTrade
 {
@@ -116,7 +117,6 @@ namespace BetterTrade
                 HalfValueCategory = s.HalfValueCategory,
                 AidDemandCategory = s.AidDemandCategory,
                 HalfRate = settings.HalfRate,
-                IsTradeRunPoint = tradeRunPoint,
             };
 
             // The give lines: the items in the drone.
@@ -135,7 +135,9 @@ namespace BetterTrade
                     UseTimes = item.UseTimes,
                     MaxUseTimes = item.MaxUseTimes,
                     CfgUses = cfg.UseTimes,
+                    ValueUses = TradeValueUses.ConfigUses(cfg),
                     CfgSellRate = cfg.TradeSellRate,
+                    Bonus = TradeCardBonus.GetLineBonus(item.ItemConfigId),
                 };
                 var cell = TradeData.TradeCell(item.LogicId, line, trader);
                 cell.InfoKey = InfoKey(item);
@@ -156,7 +158,7 @@ namespace BetterTrade
                     if (count < 1) continue;
                     var cfg = config.Get_Config_Item(e.Current.Key);
                     if (cfg == null) continue;
-                    takeLines.Add(count * TradeMath.TakeUnitValue(TakeTradeValue(s, cfg), cfg.UseTimes));
+                    takeLines.Add(count * TradeMath.TakeUnitValue(TakeTradeValue(s, cfg), TradeValueUses.ConfigUses(cfg)));
                     picked = true;
                 }
             }
@@ -169,14 +171,17 @@ namespace BetterTrade
                 {
                     var cfg = config.Get_Config_Item(e.Current.Key);
                     if (cfg == null) continue;
-                    data.Shelf.Add(new KeyValuePair<int, int>(e.Current.Key, TradeMath.TakeUnitValue(TakeTradeValue(s, cfg), cfg.UseTimes)));
+                    data.Shelf.Add(new KeyValuePair<int, int>(e.Current.Key, TradeMath.TakeUnitValue(TakeTradeValue(s, cfg), TradeValueUses.ConfigUses(cfg))));
                     shelfIds.Add(e.Current.Key);
                 }
             }
             foreach (int id in shelfIds)
                 data.Info.Add(ConfigInfo(config, config.Get_Config_Item(id), id.ToString()));
 
-            var totals = TradeMath.Totals(giveValues, takeLines, s.DealLineBonus, settings);
+            // Reducer_Web_TradeUI.ResolveDealLineDiscount: the difficulty factor only at a Trade Run point that is no
+            // donation, supply, or dispatch.
+            float discountMul = tradeRunPoint && !s.IsWhDonate && !s.IsSupply && !s.IsDispatch ? DifficultyExtraParams.TradeDealDiscountMul : 1f;
+            var totals = TradeMath.Totals(giveValues, takeLines, s.DealLineBonus, settings, discountMul);
             float gameBarNet = s.BarNet?.Value ?? 0f;
             bool ok = TradeData.SelfCheck(totals, gameBarNet, settings.BarScale);
             if (!ok && checkFailedOwner != s.OwnerId)
@@ -191,7 +196,7 @@ namespace BetterTrade
             data.Half = half;
 
             if (Plugin.Verbose.Value)
-                Plugin.Log.LogDebug($"Better Trade refresh: mode=trade items={data.Items.Count} give={giveValues.Count} offer={totals.Offer:0.##} goods={totals.Goods} dealLine={totals.DealLine:0.##} check={(ok ? "ok" : "fail")} barNet={gameBarNet:0.####}");
+                Plugin.Log.LogDebug($"Better Trade refresh: mode=trade items={data.Items.Count} give={giveValues.Count} offer={totals.Offer:0.##} goods={totals.Goods} dealLine={totals.DealLine:0.##} discountMul={discountMul:0.##} check={(ok ? "ok" : "fail")} barNet={gameBarNet:0.####}");
         }
 
         // The settings of Config_GlobalSetting that the trade reads, with the game's fallbacks.
