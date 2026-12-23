@@ -136,6 +136,32 @@ body.bettertrade-bar .foot-main > .bal-track {
   color: var(--bt-gold);
 }
 
+/* The round avatar of the header and of a row. The game made it for one character, and its English texts are words
+   ("Research", "Platform") that run out of the circle: only the first letter shows. ::first-letter needs a block, so
+   the line height centers the letter in place of the game's flex. */
+.head .avatar,
+.sup-row .sup-face {
+  display: block;
+  font-size: 0;
+  text-align: center;
+}
+
+.head .avatar {
+  line-height: 48px;
+}
+
+.sup-row .sup-face {
+  line-height: 38px;
+}
+
+.head .avatar::first-letter {
+  font-size: 19px;
+}
+
+.sup-row .sup-face::first-letter {
+  font-size: 14px;
+}
+
 /* The request demand bars of the delivery request list. The page code marks the list and
    each row with data (data-bt-bars); these rules restyle the game's nodes of a request demand into one bar over the
    full width of the row: the game's fills under the text, the label at the left cut with "...", and the game's "+N"

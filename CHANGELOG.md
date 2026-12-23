@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - A cocktail gets the appraisal bonus of a plan card.
   - The deal discount follows the difficulty.
 - In a donation, only food counts as satiety, as the game counts it.
+- The round avatars of the trade window and the Aid Delivery window show one letter. Since the Survival Log 1.2 update the game puts whole words there, and they ran out of the circle.
 
 ## [1.0.3] - 2026-11-12
 
