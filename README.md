@@ -77,7 +77,7 @@ To change mod settings, edit `BepInEx\config\com.ivmakk.survivallog.bettertrade.
 
 ## Troubleshooting
 
-Tested on Survival Log 1.2.24613 (Steam build `27567359`) with BepInEx `6.0.0-be.788`.
+Tested on Survival Log 1.2.24806 (Steam build `27596300`) with BepInEx `6.0.0-be.788`.
 
 If a game update removes a part of the trade window that the mod needs, that part shows as without the mod, and the other parts keep working. If the request demand bars look wrong after a game update, set `DeliveryRequestList` to `false` to get the game's list back.
 
