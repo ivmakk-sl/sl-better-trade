@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- The Deliver Request window works again on Survival Log 1.2.24613: the request demands of its rows show again.
+- The Aid Delivery window works again on Survival Log 1.2.24613: the request demands of its rows show again.
 - The trade values follow the Survival Log 1.2 update:
   - Crossbow Bolts, Nails, and Bullets count the uses left once, as the game counts them.
   - The sell rate of an item counts at each trader.
